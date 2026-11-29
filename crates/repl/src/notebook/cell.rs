@@ -6,8 +6,8 @@ use buffer_diff::BufferDiff;
 use editor::{Editor, EditorMode, MultiBuffer, MultiBufferOffset, PathKey, SizingBehavior};
 use futures::StreamExt as _;
 use gpui::{
-    App, ClipboardItem, Entity, EventEmitter, Focusable, Hsla, InteractiveElement, RetainAllImageCache,
-    StatefulInteractiveElement, Task, prelude::*,
+    App, ClipboardItem, Entity, EventEmitter, Focusable, Hsla, InteractiveElement,
+    RetainAllImageCache, StatefulInteractiveElement, Task, prelude::*,
 };
 use jupyter_protocol::{JupyterMessage, JupyterMessageContent};
 use language::{Buffer, Capability, LanguageRegistry, Point};
@@ -1120,8 +1120,7 @@ impl CodeCell {
                                 .shape(IconButtonShape::Square)
                                 .tooltip(Tooltip::text("Copy Output"))
                                 .on_click(cx.listener(|this, _, window, cx| {
-                                    if let Some(item) = this.outputs_clipboard_content(window, cx)
-                                    {
+                                    if let Some(item) = this.outputs_clipboard_content(window, cx) {
                                         cx.write_to_clipboard(item);
                                     }
                                 })),
@@ -1236,11 +1235,7 @@ impl RenderableCell for CodeCell {
                         .items_center()
                         .justify_center()
                         .bg(cx.theme().colors().tab_bar_background)
-                        .child(
-                            div()
-                                .debug_selector(|| "notebook-cell-control".into())
-                                .child(control.button),
-                        )
+                        .child(control.button)
                         .when_some(execution_count, |this, count| {
                             this.child(
                                 div()
