@@ -1195,7 +1195,11 @@ impl RenderableCell for CodeCell {
                         .items_center()
                         .justify_center()
                         .bg(cx.theme().colors().tab_bar_background)
-                        .child(control.button)
+                        .child(
+                            div()
+                                .debug_selector(|| "notebook-cell-control".into())
+                                .child(control.button),
+                        )
                         .when_some(execution_count, |this, count| {
                             this.child(
                                 div()
