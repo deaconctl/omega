@@ -151,6 +151,27 @@ pub enum Output {
 }
 
 impl Output {
+    /// What copying this output puts on the clipboard, if it has anything to copy.
+    pub fn clipboard_content(&self, window: &Window, cx: &App) -> Option<ClipboardItem> {
+        match self {
+            Self::Plain { content, .. } | Self::Stream { content } => {
+                content.clipboard_content(window, cx)
+            }
+            Self::Image { content, .. } => content.clipboard_content(window, cx),
+            Self::Table { content, .. } => content.clipboard_content(window, cx),
+            Self::Markdown { content, .. } => content.clipboard_content(window, cx),
+            Self::Json { content, .. } => content.clipboard_content(window, cx),
+            Self::ErrorOutput(error) => Some(ClipboardItem::new_string(format!(
+                "{}: {}\n{}",
+                error.ename,
+                error.evalue,
+                error.traceback.read(cx).full_text(cx)
+            ))),
+            Self::Message(message) => Some(ClipboardItem::new_string(message.clone())),
+            Self::ClearOutputWaitMarker => None,
+        }
+    }
+
     fn render_output_controls<V: OutputContent + 'static>(
         v: Entity<V>,
         workspace: WeakEntity<Workspace>,

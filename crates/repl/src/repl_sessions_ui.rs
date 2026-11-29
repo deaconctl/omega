@@ -86,10 +86,24 @@ pub fn init(cx: &mut App) {
                 }
             });
 
-            workspace.register_action(|_workspace, _: &RefreshKernelspecs, _, cx| {
+            workspace.register_action(|workspace, _: &RefreshKernelspecs, _, cx| {
+                let project = workspace.project().clone();
+                let worktree_ids = project
+                    .read(cx)
+                    .visible_worktrees(cx)
+                    .map(|worktree| worktree.read(cx).id())
+                    .collect::<Vec<_>>();
                 let store = ReplStore::global(cx);
                 store.update(cx, |store, cx| {
-                    store.refresh_kernelspecs(cx).detach();
+                    store.refresh_kernelspecs(cx).detach_and_log_err(cx);
+                    // The project's Python environments are otherwise only
+                    // discovered when a notebook opens, so a recreated or
+                    // deleted environment would keep its stale entry.
+                    for worktree_id in worktree_ids {
+                        store
+                            .refresh_python_kernelspecs(worktree_id, &project, cx)
+                            .detach_and_log_err(cx);
+                    }
                 });
             });
         },

@@ -78,7 +78,7 @@ enum SelectionMode {
 }
 
 pub(crate) const MEDIUM_SPACING_SIZE: f32 = 12.0;
-pub(crate) const GUTTER_WIDTH: f32 = 19.0;
+pub(crate) const GUTTER_WIDTH: f32 = 28.0;
 pub(crate) const CODE_BLOCK_INSET: f32 = MEDIUM_SPACING_SIZE;
 pub(crate) const CONTROL_SIZE: f32 = 20.0;
 
@@ -2025,7 +2025,7 @@ impl NotebookEditor {
         let has_outputs = self.has_outputs(window, cx);
 
         v_flex()
-            .max_w(px(CONTROL_SIZE + 4.0))
+            .px(DynamicSpacing::Base08.px(cx))
             .items_center()
             .gap(DynamicSpacing::Base16.rems(cx))
             .justify_between()

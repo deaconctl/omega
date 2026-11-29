@@ -6,7 +6,7 @@ use buffer_diff::BufferDiff;
 use editor::{Editor, EditorMode, MultiBuffer, MultiBufferOffset, PathKey, SizingBehavior};
 use futures::StreamExt as _;
 use gpui::{
-    App, Entity, EventEmitter, Focusable, Hsla, InteractiveElement, RetainAllImageCache,
+    App, ClipboardItem, Entity, EventEmitter, Focusable, Hsla, InteractiveElement, RetainAllImageCache,
     StatefulInteractiveElement, Task, prelude::*,
 };
 use jupyter_protocol::{JupyterMessage, JupyterMessageContent};
@@ -15,7 +15,7 @@ use markdown::{Markdown, MarkdownElement, MarkdownFont, MarkdownStyle};
 use nbformat::v4::{CellId, CellMetadata, CellType};
 use project::Project;
 use settings::Settings as _;
-use ui::{CommonAnimationExt, IconButtonShape, prelude::*};
+use ui::{CommonAnimationExt, IconButtonShape, Tooltip, prelude::*};
 use util::ResultExt;
 use zed_actions::notebook::InterruptKernel;
 
@@ -915,6 +915,25 @@ impl CodeCell {
         self.execution_duration = None;
     }
 
+    /// Everything the cell printed, for the output's copy button. A single
+    /// output keeps its own clipboard format, so a lone plot copies as an image.
+    fn outputs_clipboard_content(&self, window: &Window, cx: &App) -> Option<ClipboardItem> {
+        let mut items = self
+            .outputs
+            .iter()
+            .filter_map(|output| output.clipboard_content(window, cx))
+            .collect::<Vec<_>>();
+        if items.len() <= 1 {
+            return items.pop();
+        }
+        let text = items
+            .iter()
+            .filter_map(|item| item.text())
+            .collect::<Vec<_>>()
+            .join("\n");
+        Some(ClipboardItem::new_string(text))
+    }
+
     pub fn start_execution(&mut self) {
         self.execution_start_time = Some(Instant::now());
         self.execution_duration = None;
@@ -1089,12 +1108,34 @@ impl CodeCell {
                         .left_0()
                         .flex()
                         .flex_none()
+                        .flex_col()
+                        .gap_1()
                         .w(px(GUTTER_WIDTH))
-                        .h(px(GUTTER_WIDTH + 12.0))
                         .items_center()
                         .justify_center()
                         .bg(cx.theme().colors().tab_bar_background)
-                        .child(IconButton::new("control", IconName::Ellipsis)),
+                        .child(
+                            IconButton::new("copy-output", IconName::Copy)
+                                .icon_size(IconSize::Small)
+                                .shape(IconButtonShape::Square)
+                                .tooltip(Tooltip::text("Copy Output"))
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    if let Some(item) = this.outputs_clipboard_content(window, cx)
+                                    {
+                                        cx.write_to_clipboard(item);
+                                    }
+                                })),
+                        )
+                        .child(
+                            IconButton::new("clear-output", IconName::ListX)
+                                .icon_size(IconSize::Small)
+                                .shape(IconButtonShape::Square)
+                                .tooltip(Tooltip::text("Clear Output"))
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.clear_outputs();
+                                    cx.notify();
+                                })),
+                        ),
                 )
             })
     }
