@@ -15,13 +15,13 @@ use markdown::{Markdown, MarkdownElement, MarkdownFont, MarkdownStyle};
 use nbformat::v4::{CellId, CellMetadata, CellType};
 use project::Project;
 use settings::Settings as _;
-use ui::{CommonAnimationExt, IconButtonShape, Tooltip, prelude::*};
+use ui::{CommonAnimationExt, Tooltip, prelude::*};
 use util::ResultExt;
 use zed_actions::notebook::InterruptKernel;
 
 use super::file_format::source_lines;
 use crate::{
-    notebook::{CODE_BLOCK_INSET, GUTTER_WIDTH},
+    notebook::{CODE_BLOCK_INSET, CONTROL_SIZE, GUTTER_WIDTH, control_group},
     outputs::{Output, plain, plain::TerminalOutput, user_error::ErrorView},
     repl_settings::ReplSettings,
 };
@@ -86,9 +86,7 @@ impl CellControl {
     fn new(id: impl Into<SharedString>, control_type: CellControlType) -> Self {
         let icon_name = control_type.icon_name();
         let id = id.into();
-        let button = IconButton::new(id, icon_name)
-            .icon_size(IconSize::Small)
-            .shape(IconButtonShape::Square);
+        let button = IconButton::new(id, icon_name).width(px(CONTROL_SIZE));
         Self { button }
     }
 }
@@ -1108,32 +1106,31 @@ impl CodeCell {
                         .left_0()
                         .flex()
                         .flex_none()
-                        .flex_col()
-                        .gap_1()
                         .w(px(GUTTER_WIDTH))
-                        .items_center()
                         .justify_center()
-                        .bg(cx.theme().colors().tab_bar_background)
                         .child(
-                            IconButton::new("copy-output", IconName::Copy)
-                                .icon_size(IconSize::Small)
-                                .shape(IconButtonShape::Square)
-                                .tooltip(Tooltip::text("Copy Output"))
-                                .on_click(cx.listener(|this, _, window, cx| {
-                                    if let Some(item) = this.outputs_clipboard_content(window, cx) {
-                                        cx.write_to_clipboard(item);
-                                    }
-                                })),
-                        )
-                        .child(
-                            IconButton::new("clear-output", IconName::ListX)
-                                .icon_size(IconSize::Small)
-                                .shape(IconButtonShape::Square)
-                                .tooltip(Tooltip::text("Clear Output"))
-                                .on_click(cx.listener(|this, _, _, cx| {
-                                    this.clear_outputs();
-                                    cx.notify();
-                                })),
+                            control_group(cx)
+                                .child(
+                                    IconButton::new("copy-output", IconName::Copy)
+                                        .width(px(CONTROL_SIZE))
+                                        .tooltip(Tooltip::text("Copy Output"))
+                                        .on_click(cx.listener(|this, _, window, cx| {
+                                            if let Some(item) =
+                                                this.outputs_clipboard_content(window, cx)
+                                            {
+                                                cx.write_to_clipboard(item);
+                                            }
+                                        })),
+                                )
+                                .child(
+                                    IconButton::new("clear-output", IconName::ListX)
+                                        .width(px(CONTROL_SIZE))
+                                        .tooltip(Tooltip::text("Clear Output"))
+                                        .on_click(cx.listener(|this, _, _, cx| {
+                                            this.clear_outputs();
+                                            cx.notify();
+                                        })),
+                                ),
                         ),
                 )
             })
@@ -1234,12 +1231,14 @@ impl RenderableCell for CodeCell {
                         .w(px(GUTTER_WIDTH))
                         .items_center()
                         .justify_center()
-                        .bg(cx.theme().colors().tab_bar_background)
-                        .child(control.button)
+                        .child(control_group(cx).child(control.button))
                         .when_some(execution_count, |this, count| {
+                            // The background hides the gutter line behind the number.
                             this.child(
                                 div()
                                     .mt_1()
+                                    .px_0p5()
+                                    .bg(cx.theme().colors().tab_bar_background)
                                     .text_xs()
                                     .text_color(cx.theme().colors().text_muted)
                                     .child(format!("{}", count)),

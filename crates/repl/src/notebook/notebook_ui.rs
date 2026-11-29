@@ -82,6 +82,21 @@ pub(crate) const GUTTER_WIDTH: f32 = 28.0;
 pub(crate) const CODE_BLOCK_INSET: f32 = MEDIUM_SPACING_SIZE;
 pub(crate) const CONTROL_SIZE: f32 = 20.0;
 
+/// The rounded group notebook controls are drawn in, both in the column next to
+/// the cells and in each cell's gutter, so the two look the same.
+pub(crate) fn control_group(cx: &App) -> Div {
+    v_flex()
+        .gap(DynamicSpacing::Base04.rems(cx))
+        .items_center()
+        .w(px(CONTROL_SIZE + 4.0))
+        .overflow_hidden()
+        .rounded(px(5.))
+        .bg(cx.theme().colors().title_bar_background)
+        .p_px()
+        .border_1()
+        .border_color(cx.theme().colors().border)
+}
+
 const NOTEBOOK_EXTENSION: &str = "ipynb";
 /// Used for the cell markers in the shared code buffer until the notebook's
 /// language has loaded. Most kernel languages comment with `#`.
@@ -1994,19 +2009,6 @@ impl NotebookEditor {
         });
     }
 
-    fn button_group(window: &mut Window, cx: &mut Context<Self>) -> Div {
-        v_flex()
-            .gap(DynamicSpacing::Base04.rems(cx))
-            .items_center()
-            .w(px(CONTROL_SIZE + 4.0))
-            .overflow_hidden()
-            .rounded(px(5.))
-            .bg(cx.theme().colors().title_bar_background)
-            .p_px()
-            .border_1()
-            .border_color(cx.theme().colors().border)
-    }
-
     fn render_notebook_control(
         id: impl Into<SharedString>,
         icon: IconName,
@@ -2036,7 +2038,7 @@ impl NotebookEditor {
                 v_flex()
                     .gap(DynamicSpacing::Base08.rems(cx))
                     .child(
-                        Self::button_group(window, cx)
+                        control_group(cx)
                             .child(
                                 Self::render_notebook_control(
                                     "run-all-cells",
@@ -2068,7 +2070,7 @@ impl NotebookEditor {
                             ),
                     )
                     .child(
-                        Self::button_group(window, cx)
+                        control_group(cx)
                             .child(
                                 Self::render_notebook_control(
                                     "move-cell-up",
@@ -2099,7 +2101,7 @@ impl NotebookEditor {
                             ),
                     )
                     .child(
-                        Self::button_group(window, cx)
+                        control_group(cx)
                             .child(
                                 Self::render_notebook_control(
                                     "new-markdown-cell",
@@ -2130,7 +2132,7 @@ impl NotebookEditor {
                             ),
                     )
                     .child(
-                        Self::button_group(window, cx).child(
+                        control_group(cx).child(
                             Self::render_notebook_control(
                                 "delete-cell",
                                 IconName::Trash,
@@ -2155,7 +2157,7 @@ impl NotebookEditor {
                         Self::render_notebook_control("more-menu", IconName::Ellipsis, window, cx)
                             .tooltip(move |window, cx| (Tooltip::text("More options"))(window, cx)),
                     )
-                    .child(Self::button_group(window, cx).child({
+                    .child(control_group(cx).child({
                         let kernel_status = self.kernel.status();
                         let (icon, icon_color) = match &kernel_status {
                             KernelStatus::Idle => (IconName::ReplNeutral, Color::Success),
