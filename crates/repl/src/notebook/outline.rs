@@ -115,21 +115,22 @@ impl PickerDelegate for NotebookOutlineDelegate {
             return Task::ready(());
         }
 
-        let candidates: Vec<_> = self
-            .entries
-            .iter()
-            .enumerate()
-            .map(|(index, label)| StringMatchCandidate::new(index, label))
-            .collect();
+        let candidates: Arc<Vec<_>> = Arc::new(
+            self.entries
+                .iter()
+                .enumerate()
+                .map(|(index, label)| StringMatchCandidate::new(index, label))
+                .collect(),
+        );
         let executor = cx.background_executor().clone();
         cx.spawn(async move |picker, cx| {
             let mut matches = fuzzy::match_strings(
-                &candidates,
+                candidates,
                 &query,
                 false,
                 true,
                 100,
-                &Default::default(),
+                Default::default(),
                 executor,
             )
             .await;
